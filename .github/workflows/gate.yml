@@ -1,0 +1,26 @@
+name: gate
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Subir o ambiente
+        run: cp .env.example .env && docker compose up -d --build --wait
+      - name: Gate
+        run: python3 evals/gate.py
+      - name: Logs
+        if: failure()
+        run: docker compose logs --tail=200 app otel-collector
+      - name: Relatório
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-do-gate
+          path: evals/reports/
+          if-no-files-found: ignore

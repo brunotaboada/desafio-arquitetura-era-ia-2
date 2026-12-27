@@ -170,7 +170,7 @@ def check_trace(expect, trace, question, response):
         for needed in ("cache", "retrieval", "chat"):
             if not any(needed in n for n in names):
                 raise Failed(f"falta o span da etapa {needed!r} (spans: {names})")
-        model = next((tags(s) for s in spans if "gen_ai.request.model" in tags(s)), None)
+        model = next((tags(s) for s in spans if "chat" in s["operationName"] and "gen_ai.request.model" in tags(s)), None)
         if model is None:
             raise Failed("nenhum span com gen_ai.request.model")
         for key in ("gen_ai.usage.input_tokens", "gen_ai.usage.output_tokens", "gen_ai.usage.cache_read.input_tokens"):
