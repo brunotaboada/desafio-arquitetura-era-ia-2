@@ -4,13 +4,13 @@ import hashlib
 import logging
 from pathlib import Path
 
-from . import config, db, llm
+from . import cache, config, db, llm, policy
 
 log = logging.getLogger("assistant.knowledge")
 
 
 def content_hash(title: str, content: str) -> str:
-    return hashlib.sha256(f"{title}\n{content}".encode()).hexdigest()
+    return hashlib.sha256(f"{policy.VERSION}\n{title}\n{content}".encode()).hexdigest()
 
 
 def parse_markdown(text: str, fallback_title: str) -> tuple[str, str]:
@@ -75,32 +75,63 @@ def list_documents(tenant_id: str) -> list[dict]:
     return [{"doc_id": r[0], "title": r[1], "updated_at": r[2].isoformat()} for r in rows]
 
 
+def index_version(tenant_id: str) -> str:
+    """Identifica o que a busca enxerga agora: os documentos indexados e o conteúdo de cada um."""
+    with db.connect() as conn:
+        rows = conn.execute("SELECT DISTINCT doc_id, doc_hash FROM chunks WHERE tenant_id = %s ORDER BY 1, 2",
+                            (tenant_id,)).fetchall()
+    return hashlib.sha256("\n".join(f"{r[0]}:{r[1]}" for r in rows).encode()).hexdigest()
+
+
 def reindex(tenant_id: str) -> dict:
-    """Indexa os documentos novos ou alterados da empresa. Documentos sem mudança são pulados."""
+    """Leva o índice ao estado dos documentos: novos, alterados e removidos. Idempotente."""
     with db.connect() as conn:
         documents = conn.execute("SELECT doc_id, title, content, content_hash FROM documents WHERE tenant_id = %s",
                                  (tenant_id,)).fetchall()
         indexed = {r[0]: r[1] for r in conn.execute(
             "SELECT DISTINCT doc_id, doc_hash FROM chunks WHERE tenant_id = %s", (tenant_id,)).fetchall()}
 
-    summary = {"indexed": [], "unchanged": []}
+    summary = {"indexed": [], "unchanged": [], "removed": sorted(set(indexed) - {d[0] for d in documents})}
+    if summary["removed"]:
+        with db.connect() as conn:
+            conn.execute("DELETE FROM chunks WHERE tenant_id = %s AND doc_id = ANY(%s)",
+                         (tenant_id, summary["removed"]))
+
     for doc_id, title, content, doc_hash in documents:
         if indexed.get(doc_id) == doc_hash:
             summary["unchanged"].append(doc_id)
             continue
-        pieces = chunk(title, content)
+        # O índice só guarda o que pode chegar ao modelo (ADR 0005).
+        safe_content, removed = policy.clean_document(content)
+        if removed:
+            log.warning("conteúdo barrado tenant=%s doc=%s motivos=%s", tenant_id, doc_id, sorted(set(removed)))
+        safe_title = doc_id if policy.violation(title) else title
+        pieces = chunk(safe_title, safe_content)
         vectors = llm.embed(pieces) if pieces else []
-        with db.connect() as conn:
+        with db.connect() as conn, conn.transaction():
             conn.execute("DELETE FROM chunks WHERE tenant_id = %s AND doc_id = %s", (tenant_id, doc_id))
             for ordinal, (text, vector) in enumerate(zip(pieces, vectors)):
                 conn.execute(
                     "INSERT INTO chunks (tenant_id, doc_id, doc_hash, ordinal, title, content, embedding) "
                     "VALUES (%s, %s, %s, %s, %s, %s, %s::vector)",
-                    (tenant_id, doc_id, doc_hash, ordinal, title, text, db.vector_literal(vector)),
+                    (tenant_id, doc_id, doc_hash, ordinal, safe_title, text, db.vector_literal(vector)),
                 )
         summary["indexed"].append(doc_id)
-    log.info("reindex tenant=%s indexed=%s unchanged=%s", tenant_id, summary["indexed"], summary["unchanged"])
+
+    if summary["indexed"] or summary["removed"]:
+        cache.purge(tenant_id)
+    log.info("reindex tenant=%s indexed=%s removed=%s unchanged=%s", tenant_id, summary["indexed"],
+             summary["removed"], summary["unchanged"])
     return summary
+
+
+def reindex_all() -> None:
+    """Na subida: uma mudança na política de conteúdo vale também para o que já estava indexado."""
+    with db.connect() as conn:
+        tenants = [r[0] for r in conn.execute(
+            "SELECT tenant_id FROM documents UNION SELECT tenant_id FROM chunks").fetchall()]
+    for tenant_id in tenants:
+        reindex(tenant_id)
 
 
 def seed() -> None:

@@ -1,6 +1,11 @@
 import os
 
 APP_ENV = os.environ.get("APP_ENV", "production")
+# A única chave da captura de conteúdo nos traces (ADR 0006): qualquer outro valor não captura.
+CAPTURE_CONTENT = APP_ENV == "development"
+# Domínios para os quais um documento pode mandar o colaborador (ADR 0005).
+TRUSTED_CONTACT_DOMAINS = tuple(d.strip().lower() for d in os.environ.get("TRUSTED_CONTACT_DOMAINS", "").split(",")
+                                if d.strip())
 
 PROVIDER_BASE_URL = os.environ.get("PROVIDER_BASE_URL", "http://provider-fake:8090/openai/v1")
 PROVIDER_API_KEY = os.environ.get("FAKE_OPENAI_KEY", "")
