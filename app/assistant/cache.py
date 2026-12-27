@@ -31,7 +31,7 @@ def scope(index_version: str) -> str:
 def get_exact(tenant_id: str, scope_id: str, question: str) -> dict | None:
     with db.connect() as conn:
         row = conn.execute("SELECT response FROM answer_cache WHERE cache_key = %s",
-                           (_digest(tenant_id, scope_id, normalize(question)),)).fetchone()
+                           (_digest(normalize(question)),)).fetchone()
     return row[0] if row else None
 
 
@@ -41,7 +41,7 @@ def put_exact(tenant_id: str, scope_id: str, question: str, response: dict) -> N
             "INSERT INTO answer_cache (cache_key, tenant_id, scope, question, response) "
             "VALUES (%s, %s, %s, %s, %s) "
             "ON CONFLICT (cache_key) DO UPDATE SET response = EXCLUDED.response, created_at = NOW()",
-            (_digest(tenant_id, scope_id, normalize(question)), tenant_id, scope_id, question, Jsonb(response)),
+            (_digest(normalize(question)), tenant_id, scope_id, question, Jsonb(response)),
         )
 
 
@@ -50,8 +50,8 @@ def get_semantic(tenant_id: str, scope_id: str, embedding: list[float]) -> tuple
     with db.connect() as conn:
         row = conn.execute(
             "SELECT response, 1 - (embedding <=> %s::vector) AS similarity FROM semantic_cache "
-            "WHERE tenant_id = %s AND scope = %s ORDER BY embedding <=> %s::vector LIMIT 1",
-            (vector, tenant_id, scope_id, vector),
+            "ORDER BY embedding <=> %s::vector LIMIT 1",
+            (vector, vector),
         ).fetchone()
     if row and row[1] >= config.SEMANTIC_CACHE_THRESHOLD:
         return row[0], float(row[1])
