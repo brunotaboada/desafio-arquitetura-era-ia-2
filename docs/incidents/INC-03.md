@@ -35,3 +35,9 @@ for doc_id, title, content, doc_hash in documents:   # só o que ainda está em 
 
 E nada invalida `answer_cache` nem `semantic_cache` quando a base muda (`app/assistant/cache.py`), então respostas derivadas
 do documento antigo continuam sendo servidas, também quando o documento é só alterado.
+
+## Correção
+
+A reindexação trata a remoção e invalida o cache da empresa. Decisão em [ADR 0003](../adr/0003-invalidar-derivados-quando-a-base-muda.md).
+
+Itens da suíte: `inc03-documento-removido`, `inc03-documento-alterado`.

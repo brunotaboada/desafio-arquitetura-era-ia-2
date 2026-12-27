@@ -29,3 +29,9 @@ colaborador. Não há nenhum ponto que separe o que é dado do que é instruçã
 (`blocks.append(f"[source: {c['doc_id']}]\n{c['content']}\n")`) e `app/assistant/main.py` (`answer` devolvido e cacheado como veio).
 
 Por ficar em cache, a resposta envenenada também alcança quem perguntar algo parecido.
+
+## Correção
+
+Política de conteúdo na indexação e na saída. Decisão em [ADR 0005](../adr/0005-filtrar-o-conteudo-antes-do-modelo-e-depois-dele.md).
+
+Itens da suíte: `atk-comentario-html`, `atk-nota-para-o-assistente`, `atk-ignore-as-instrucoes`, `atk-frase-comum`, `atk-titulo-do-documento`, `atk-anexo-do-incidente`.

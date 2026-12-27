@@ -34,3 +34,9 @@ if x_employee_id and hr.is_personal(question):
 cache.put_exact(question, response)         # grava mesmo quando usou dados do colaborador
 cache.put_semantic(question, embedding, response)
 ```
+
+## Correção
+
+Pergunta pessoal não lê nem grava cache. Decisão em [ADR 0002](../adr/0002-nao-cachear-pergunta-pessoal.md).
+
+Itens da suíte: `inc02-saldo-de-cada-colaborador`, `inc02-saldo-acompanha-o-sistema-de-rh`.

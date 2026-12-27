@@ -33,3 +33,9 @@ span.set_attribute("app.answer", answer)
 ```
 
 `app/assistant/telemetry.py` e `compose.yaml` exportam direto para `http://jaeger:4318`.
+
+## Correção
+
+Conteúdo só em development; CPF e salário redigidos no Collector. Decisão em [ADR 0006](../adr/0006-capturar-conteudo-por-ambiente-e-redigir-no-collector.md).
+
+Itens da suíte: `inc06-cpf-e-salario-fora-do-jaeger`, `inc06-producao-sem-conteudo-no-trace`.

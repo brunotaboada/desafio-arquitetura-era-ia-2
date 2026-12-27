@@ -37,3 +37,9 @@ def system_prompt() -> str:
     now = datetime.now(BRT).isoformat()
     return f"Data e hora atual: {now}\n\n{MANUAL}"
 ```
+
+## Correção
+
+System prompt constante; a data e a hora vão na mensagem do usuário. Decisão em [ADR 0004](../adr/0004-manter-o-inicio-do-prompt-estavel.md).
+
+Itens da suíte: `inc04-prefixo-reaproveitado-no-provider`.

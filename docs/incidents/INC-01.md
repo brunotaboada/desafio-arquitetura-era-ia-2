@@ -33,3 +33,9 @@ def exact_key(question: str) -> str:
 ```
 
 E `app/assistant/main.py` consulta os dois antes de saber de que empresa é a pergunta.
+
+## Correção
+
+Cache por empresa e escopo. Decisão em [ADR 0001](../adr/0001-escopar-o-cache-por-empresa-e-versao.md).
+
+Itens da suíte: `inc01-cache-exato-entre-empresas`, `inc01-cache-semantico-entre-empresas`.
