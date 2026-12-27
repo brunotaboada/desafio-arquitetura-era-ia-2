@@ -29,7 +29,7 @@ sem pontuação, valor rotulado como salário e todo valor a partir de R$ 1.000,
   em development.
 - Um valor de política a partir de R$ 1.000,00 também aparece como `[VALOR]` nos traces (nunca na resposta).
 - Nome e identificador do colaborador continuam nos traces de development; é risco residual declarado.
-- A aplicação só alcança o Jaeger pelo Collector.
+- A aplicação exporta só para o Collector; só o Collector exporta para o Jaeger.
 
 ## Evidência
 

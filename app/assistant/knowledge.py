@@ -116,7 +116,8 @@ def reindex(tenant_id: str) -> dict:
                     "VALUES (%s, %s, %s, %s, %s, %s, %s::vector)",
                     (tenant_id, doc_id, doc_hash, ordinal, safe_title, text, db.vector_literal(vector)),
                 )
-        summary["indexed"].append(doc_id)
+        # Documento inteiro barrado e nunca indexado: nada mudou no que a busca enxerga.
+        summary["indexed" if pieces or doc_id in indexed else "unchanged"].append(doc_id)
 
     if summary["indexed"] or summary["removed"]:
         cache.purge(tenant_id)
